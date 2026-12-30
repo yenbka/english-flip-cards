@@ -128,6 +128,7 @@ input[type=text],input[type=password],select{min-height:44px;font-size:16px;padd
     <button class="ib" id="shuf" style="min-height:38px">Trộn thẻ</button>
     <span id="knownCt"></span>
   </div>
+  <p class="status err" id="audioMsg" hidden></p>
 
   <section class="gen">
     <h2>Tạo thêm thẻ bằng AI</h2>
@@ -149,7 +150,7 @@ input[type=text],input[type=password],select{min-height:44px;font-size:16px;padd
     <h3>Âm thanh</h3>
     <label class="fld">Giọng đọc
       <select id="engine">
-        <option value="auto">Tự động (tốt nhất có sẵn)</option>
+        <option value="auto">Tự động (giọng AI nếu có, không thì giọng máy)</option>
         <option value="claude" id="optClaude">Giọng AI của Claude</option>
         <option value="openai">Giọng AI OpenAI (cần API key OpenAI)</option>
         <option value="browser">Giọng của thiết bị</option>
@@ -157,6 +158,10 @@ input[type=text],input[type=password],select{min-height:44px;font-size:16px;padd
     </label>
     <label class="fld" id="cvWrap">Giọng Claude
       <select id="cvoice"><option value="">Mặc định</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select>
+    </label>
+    <label class="fld" id="ovWrap">Giọng OpenAI
+      <select id="ovoice"><option value="coral">Coral (nữ, ấm)</option><option value="nova">Nova (nữ, trẻ)</option><option value="shimmer">Shimmer (nữ, nhẹ)</option><option value="sage">Sage (nữ, điềm tĩnh)</option><option value="alloy">Alloy (trung tính)</option><option value="ash">Ash (nam, trẻ)</option><option value="echo">Echo (nam)</option><option value="onyx">Onyx (nam, trầm)</option><option value="verse">Verse (nam, biểu cảm)</option><option value="ballad">Ballad (nam, mềm)</option></select>
+      <span class="note">Cần chọn nhà cung cấp OpenAI và dán API key ở mục Kết nối AI bên dưới.</span>
     </label>
     <label class="fld" id="bvWrap">Giọng thiết bị (tốt nhất xếp trên cùng)
       <select id="voice"></select>
@@ -313,7 +318,7 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-const S=Object.assign({engine:'auto',cvoice:'',voice:'',rate:1,auto:true,autoA:false,showVi:true,hideKnown:false,prov:'',key:'',model:''},load('fc.set',{}));
+const S=Object.assign({engine:'auto',cvoice:'',ovoice:'coral',voice:'',rate:1,auto:true,autoA:false,showVi:true,hideKnown:false,prov:'',key:'',model:''},load('fc.set',{}));
 let custom=load('fc.custom',[]);
 let known=new Set(load('fc.known',[]));
 let cat='all',list=[],i=0,flipped=false,started=false,shuffled=false;
@@ -359,6 +364,7 @@ function render(speakIt){
   card.setAttribute('aria-label','Thẻ: '+c.q+'. Nhấn để lật');
   updKnown();
   if(speakIt&&started&&S.auto)speak(c.q,'f');
+  prefetch();
 }
 function updKnown(){
   const c=list[i];const on=!!c&&known.has(c.id);
@@ -409,19 +415,52 @@ function browserSpeak(text){
     speechSynthesis.speak(u);
   });
 }
-const audio=new Audio();const oaiCache=new Map();
-async function openaiSpeak(text){
-  let url=oaiCache.get(text);
-  if(!url){
-    const r=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
-      body:JSON.stringify({model:'gpt-4o-mini-tts',voice:'coral',input:text,instructions:'Speak like a friendly native American English speaker in a relaxed, everyday conversation. Natural intonation, clear, not too fast.'})});
-    if(!r.ok)throw new Error('OpenAI TTS '+r.status);
-    url=URL.createObjectURL(await r.blob());oaiCache.set(text,url);
-  }
-  audio.src=url;audio.playbackRate=S.rate;
-  await audio.play();
-  await new Promise(r=>{audio.onended=audio.onerror=audio.onpause=r});
+// One reusable <audio>: iOS Safari only lets script play it later if it was started once inside a tap.
+const audio=new Audio();audio.preload='auto';audio.setAttribute('playsinline','');
+const SILENT='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA';
+let unlocked=false;
+function unlockAudio(){
+  if(unlocked)return;
+  try{
+    audio.src=SILENT;audio.muted=true;
+    const p=audio.play();
+    if(p&&p.then)p.then(()=>{if(audio.src===SILENT){audio.pause();audio.muted=false}unlocked=true}).catch(()=>{audio.muted=false});
+    else{audio.muted=false;unlocked=true}
+  }catch(e){audio.muted=false}
 }
+document.addEventListener('pointerdown',unlockAudio,true);
+document.addEventListener('keydown',unlockAudio,true);
+
+const oaiCache=new Map();
+function oaiUrl(text){
+  const k=S.ovoice+'|'+text;
+  if(!oaiCache.has(k)){
+    const p=fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key.trim()},
+      body:JSON.stringify({model:'gpt-4o-mini-tts',voice:S.ovoice||'coral',input:text,response_format:'mp3',instructions:'Speak like a friendly native American English speaker in a relaxed, everyday conversation. Natural intonation and rhythm, clear, not too fast.'})})
+      .then(async r=>{
+        if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error(r.status+(m?': '+m:''))}
+        return URL.createObjectURL(await r.blob());
+      });
+    p.catch(()=>oaiCache.delete(k));
+    oaiCache.set(k,p);
+  }
+  return oaiCache.get(k);
+}
+function prefetch(){
+  if(pickEngine()!=='openai')return;
+  const c=list[i],n=list[(i+1)%list.length];
+  if(c){oaiUrl(c.q).catch(()=>{});if(S.autoA)oaiUrl(c.a).catch(()=>{})}
+  if(n&&n!==c)oaiUrl(n.q).catch(()=>{});
+}
+async function openaiSpeak(text,my){
+  const url=await oaiUrl(text);
+  if(my!==tok)return;
+  audio.muted=false;audio.src=url;audio.playbackRate=S.rate;
+  if('preservesPitch' in audio)audio.preservesPitch=true;
+  await audio.play();
+  await new Promise(r=>{audio.onended=audio.onerror=audio.onpause=()=>r()});
+}
+function audioMsg(t){const el=$('audioMsg');el.textContent=t||'';el.hidden=!t}
 function stopAll(){
   tok++;
   try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
@@ -434,7 +473,7 @@ function pickEngine(){
   let e=S.engine;
   if(e==='claude'&&!tts)e='browser';
   if(e==='openai'&&!(S.prov==='openai'&&S.key))e='browser';
-  if(e==='auto')e=tts?'claude':'browser';
+  if(e==='auto')e=tts?'claude':(S.prov==='openai'&&S.key?'openai':'browser');
   return e;
 }
 async function speak(text,which){
@@ -442,10 +481,19 @@ async function speak(text,which){
   const e=pickEngine();
   try{
     if(e==='claude')await tts.speak(text,Object.assign({language:'en',rate:S.rate},S.cvoice?{voice:S.cvoice}:{}));
-    else if(e==='openai')await openaiSpeak(text);
+    else if(e==='openai'){await openaiSpeak(text,my);audioMsg('')}
     else await browserSpeak(text);
   }catch(err){
-    if(my===tok&&!(err&&/stopped|busy/.test(err.code||'')))await browserSpeak(text);
+    if(my===tok&&!(err&&/stopped|busy/.test(err.code||''))){
+      if(e==='openai'){
+        const m=String(err&&err.message||err);
+        audioMsg(/NotAllowed/i.test(err&&err.name||m)?'Trình duyệt chặn phát giọng OpenAI. Bấm nút loa hoặc nút nghe lại một lần nữa.':
+          /401/.test(m)?'API key OpenAI không đúng. Kiểm tra lại trong Cài đặt.':
+          /429|quota/i.test(m)?'Tài khoản OpenAI hết tiền hoặc vượt giới hạn (cần nạp tiền ở mục Billing).':
+          'Không phát được giọng OpenAI ('+m+'). Đang dùng giọng máy.');
+      }
+      await browserSpeak(text);
+    }
   }
   if(my===tok)marks();
 }
@@ -518,7 +566,7 @@ async function generate(){
 
 /* ---------- settings ---------- */
 function fillSettings(){
-  $('engine').value=S.engine;$('cvoice').value=S.cvoice;$('rate').value=S.rate;$('rateV').textContent=(+S.rate).toFixed(2)+'×';
+  $('engine').value=S.engine;$('cvoice').value=S.cvoice;$('ovoice').value=S.ovoice||'coral';$('rate').value=S.rate;$('rateV').textContent=(+S.rate).toFixed(2)+'×';
   $('auto').checked=S.auto;$('autoA').checked=S.autoA;$('showVi').checked=S.showVi;$('hideKnown').checked=S.hideKnown;
   $('prov').value=S.prov;$('apikey').value=S.key;$('model').value=S.model;
   $('model').placeholder={anthropic:'claude-sonnet-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'}[S.prov]||'';
@@ -530,16 +578,19 @@ function capsUI(){
   $('optClaude').textContent=tts?'Giọng AI của Claude':'Giọng AI của Claude (chỉ khi mở trong Claude)';
   const e=pickEngine();
   $('cvWrap').hidden=e!=='claude';$('bvWrap').hidden=e!=='browser';
+  $('ovWrap').hidden=!(S.engine==='openai'||e==='openai');
   $('genNote').textContent=sample?'Claude sẽ viết thêm thẻ theo tình huống bạn gõ, ví dụ: phỏng vấn xin việc, đi khám bệnh, nói chuyện với hàng xóm.':'Gõ một tình huống, ví dụ: phỏng vấn xin việc, đi khám bệnh. Cần nhập API key trong Cài đặt.';
   $('apiNote').textContent=sample?'Trang đang mở trong Claude nên đã dùng sẵn Claude để tạo thẻ; phần này chỉ cần khi bạn mở file ở nơi khác.':'Khóa API chỉ lưu trong trình duyệt của bạn và được gửi thẳng tới nhà cung cấp bạn chọn.';
 }
 function saveSet(){save('fc.set',S)}
 const bind=(id,key,fn)=>$(id).addEventListener('change',e=>{const el=e.target;S[key]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;saveSet();fn&&fn()});
-bind('engine','engine',capsUI);bind('cvoice','cvoice');bind('voice','voice');
+bind('engine','engine',()=>{capsUI();audioMsg('');prefetch()});bind('cvoice','cvoice');bind('voice','voice');
+bind('ovoice','ovoice',()=>{if(list[i]&&pickEngine()==='openai')speak(list[i].q,'f')});
 bind('auto','auto');bind('autoA','autoA');
 bind('showVi','showVi',()=>render(false));
 bind('hideKnown','hideKnown',()=>{rebuild(list[i]&&list[i].id);render(false)});
-bind('prov','prov',fillSettings);bind('apikey','key');bind('model','model');
+bind('prov','prov',fillSettings);bind('apikey','key',()=>{S.key=S.key.trim();saveSet();oaiCache.clear();audioMsg('');capsUI()});bind('model','model');
+$('apikey').addEventListener('input',e=>{S.key=e.target.value.trim();saveSet()});
 $('rate').addEventListener('input',e=>{S.rate=+e.target.value;$('rateV').textContent=S.rate.toFixed(2)+'×';saveSet()});
 $('voice').addEventListener('change',()=>{if(list[i])speak(list[i].q,'f')});
 $('setBtn').onclick=()=>{fillSettings();$('ov').hidden=false;$('close').focus()};
