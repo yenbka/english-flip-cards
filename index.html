@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English flip cards</title>
+<meta name="claude:search" content="Flashcards for spoken English: each card shows a natural question or casual remark a native speaker would say, read aloud automatically, and flips to show a natural native reply with Vietnamese translations. Covers small talk, daily life, work, meetings, travel and restaurants, with an option to generate more cards. Bold cobalt and sunflower flip cards, like an Anki or Quizlet deck for conversation practice.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f45ff">
+<meta name="apple-mobile-web-app-title" content="Flip cards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1014);--ink:light-dark(#121316,#eef0f4);--soft:light-dark(#5b5f6b,#a4a9b6);--line:light-dark(#e3e5ea,#2a2d36);--panel:light-dark(#f3f4f7,#181a21);--front:#2f45ff;--back:#ffd447;--acc:#ff5b3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+header{display:flex;align-items:center;gap:12px;padding:6px 0 10px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;flex:1}
+h2{font-size:20px;margin:0 0 8px;font-weight:800}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.ib svg{width:20px;height:20px;flex:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{perspective:1400px;touch-action:pan-y}
+.card{position:relative;height:min(58vh,480px);min-height:320px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.inner{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:24px;padding:22px 22px 18px;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.front{background:var(--front);color:#fff}
+.back{background:var(--back);color:#1a1a1a;transform:rotateY(180deg)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;opacity:.9}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:auto}
+.txt{font-size:clamp(26px,6.2vw,40px);line-height:1.15;font-weight:700;margin:0;overflow-wrap:break-word}
+.back .txt{font-size:clamp(23px,5.4vw,34px)}
+.vi{font-size:17px;line-height:1.4;opacity:.85;margin:0}
+.ask{font-size:15px;opacity:.75;margin:0;font-weight:500}
+.hint{font-size:13px;opacity:.75;text-align:center}
+.spk{border:0;border-radius:999px;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:inherit;flex:none}
+.back .spk{background:rgba(0,0,0,.1)}
+.spk svg{width:24px;height:24px}
+.spk.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.bar .ib{padding:0 6px;font-size:14px}
+.bar .main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ib.known{background:#1fa56a;color:#fff;border-color:#1fa56a}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--soft);margin-top:10px;flex-wrap:wrap}
+.gen{margin-top:26px;padding:18px;border-radius:20px;background:var(--panel)}
+.gen p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+input[type=text],input[type=password],select{min-height:44px;font-size:16px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);width:100%}
+.go{margin-top:10px;width:100%;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.go:disabled{opacity:.6}
+.status{margin-top:10px;font-size:14px;color:var(--soft);min-height:1em}
+.status.err{color:var(--acc)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px 28px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:22px}}
+.sheet h3{font-size:15px;margin:20px 0 8px;color:var(--soft);font-weight:700}
+.fld{display:grid;gap:6px;margin-bottom:12px;font-size:15px;font-weight:600}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px;font-weight:600}
+.tog input{width:22px;height:22px;accent-color:var(--front)}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0;font-weight:400}
+.start{position:fixed;inset:0;z-index:20;background:var(--front);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.start[hidden]{display:none}
+.start h2{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0}
+.start p{max-width:30em;margin:0;opacity:.9}
+.start button{min-height:56px;padding:0 32px;border-radius:999px;border:0;background:var(--back);color:#1a1a1a;font-weight:800;font-size:18px}
+.empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;border-radius:24px;background:var(--panel);color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}.spk.on{animation:none}}
+</style>
+</head>
+<body>
+<div class="start" id="start">
+  <h2>Nói như người bản xứ</h2>
+  <p>Mỗi thẻ là một câu người Mỹ, người Anh hay nói. Nghe câu hỏi, tự trả lời trong đầu, rồi lật thẻ để xem họ thường đáp thế nào.</p>
+  <button id="go">Bắt đầu nghe</button>
+  <p style="font-size:14px">Nhấn để bật âm thanh (trình duyệt yêu cầu bạn chạm một lần).</p>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>English flip cards</h1>
+    <button class="ib" id="setBtn" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <nav class="chips" id="chips" aria-label="Chủ đề"></nav>
+
+  <div class="stage">
+    <div class="card" id="card" role="button" tabindex="0" aria-label="Thẻ, nhấn để lật">
+      <div class="inner">
+        <div class="face front">
+          <div class="top"><span id="fCat"></span><button class="spk" id="fSpk" aria-label="Nghe câu hỏi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button></div>
+          <div class="body"><p class="ask">Họ nói:</p><p class="txt" id="fTxt"></p><p class="vi" id="fVi"></p></div>
+          <div class="hint">Chạm để lật · vuốt trái/phải để đổi thẻ</div>
+        </div>
+        <div class="face back">
+          <div class="top"><span>Bạn có thể đáp</span><button class="spk" id="bSpk" aria-label="Nghe câu trả lời"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button></div>
+          <div class="body"><p class="txt" id="bTxt"></p><p class="vi" id="bVi"></p></div>
+          <div class="hint">Chạm để xem lại câu hỏi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="ib" id="prev" aria-label="Thẻ trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ib" id="rep" aria-label="Nghe lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button class="ib main" id="flip">Lật</button>
+    <button class="ib" id="knowBtn" aria-label="Đánh dấu đã thuộc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+    <button class="ib" id="next" aria-label="Thẻ tiếp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+  <div class="meta">
+    <span id="count"></span>
+    <button class="ib" id="shuf" style="min-height:38px">Trộn thẻ</button>
+    <span id="knownCt"></span>
+  </div>
+
+  <section class="gen">
+    <h2>Tạo thêm thẻ bằng AI</h2>
+    <p id="genNote">Gõ một tình huống, ví dụ: phỏng vấn xin việc, đi khám bệnh, nói chuyện với hàng xóm.</p>
+    <div class="row">
+      <input type="text" id="topic" placeholder="Tình huống (để trống = ngẫu nhiên)" aria-label="Tình huống">
+      <select id="num" aria-label="Số thẻ"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+      <select id="lvl" aria-label="Trình độ"><option value="beginner">Dễ</option><option value="intermediate" selected>Vừa</option><option value="advanced">Khó</option></select>
+    </div>
+    <button class="ib go" id="genBtn">Tạo thẻ</button>
+    <div class="status" id="genSt"></div>
+  </section>
+</div>
+
+<div class="ov" id="ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div style="display:flex;align-items:center;gap:8px"><h2 id="setTitle" style="flex:1;margin:0">Cài đặt</h2><button class="ib" id="close">Xong</button></div>
+
+    <h3>Âm thanh</h3>
+    <label class="fld">Giọng đọc
+      <select id="engine">
+        <option value="auto">Tự động (tốt nhất có sẵn)</option>
+        <option value="claude" id="optClaude">Giọng AI của Claude</option>
+        <option value="openai">Giọng AI OpenAI (cần API key OpenAI)</option>
+        <option value="browser">Giọng của thiết bị</option>
+      </select>
+    </label>
+    <label class="fld" id="cvWrap">Giọng Claude
+      <select id="cvoice"><option value="">Mặc định</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select>
+    </label>
+    <label class="fld" id="bvWrap">Giọng thiết bị (tốt nhất xếp trên cùng)
+      <select id="voice"></select>
+      <span class="note">iPhone/iPad/Mac: vào Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › English, tải giọng có chữ "Premium" hoặc "Enhanced" (Ava, Zoe, Evan) rồi mở lại trang. Windows: dùng Microsoft Edge để có giọng "Natural" (Aria, Jenny). Android: Chrome dùng giọng Google, nghe khá tự nhiên.</span>
+    </label>
+    <label class="fld">Tốc độ đọc: <span id="rateV"></span>
+      <input type="range" id="rate" min="0.7" max="1.3" step="0.05" style="width:100%;min-height:44px">
+    </label>
+    <label class="tog">Tự đọc câu hỏi khi sang thẻ mới <input type="checkbox" id="auto"></label>
+    <label class="tog">Tự đọc câu trả lời khi lật thẻ <input type="checkbox" id="autoA"></label>
+
+    <h3>Hiển thị</h3>
+    <label class="tog">Hiện nghĩa tiếng Việt <input type="checkbox" id="showVi"></label>
+    <label class="tog">Ẩn thẻ đã thuộc <input type="checkbox" id="hideKnown"></label>
+
+    <h3>Kết nối AI (để tạo thẻ, khi mở file ngoài Claude)</h3>
+    <p class="note" id="apiNote">Khóa API chỉ lưu trong trình duyệt của bạn và được gửi thẳng tới nhà cung cấp bạn chọn.</p>
+    <label class="fld">Nhà cung cấp
+      <select id="prov"><option value="">Không dùng</option><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option></select>
+    </label>
+    <label class="fld">API key<input type="password" id="apikey" autocomplete="off" placeholder="sk-..."></label>
+    <label class="fld">Model (để trống = mặc định)<input type="text" id="model" placeholder=""></label>
+
+    <h3>Dữ liệu</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="ib" id="clrKnown">Bỏ đánh dấu đã thuộc</button>
+      <button class="ib" id="clrAi">Xóa thẻ AI đã tạo</button>
+    </div>
+    <p class="note" id="dataMsg"></p>
+  </div>
+</div>
+
+<script>
+{
+const CATS=[['all','Tất cả'],['small','Xã giao'],['daily','Đời sống'],['work','Công việc'],['meet','Họp hành'],['travel','Du lịch'],['food','Ăn uống & mua sắm'],['feel','Cảm xúc'],['ai','Thẻ AI tạo']];
+const CN=Object.fromEntries(CATS);
+// [category, line, reply, line (vi), reply (vi)]
+const RAW=[
+['small',"Hey, how's it going?","Not bad, can't complain. How about you?","Chào, dạo này sao rồi?","Cũng ổn, chẳng có gì phải than. Còn bạn?"],
+['small',"What have you been up to lately?","Oh, not much. Just keeping busy with work. You?","Dạo này bạn làm gì?","Ồ, cũng không có gì, chủ yếu bận việc. Còn bạn?"],
+['small',"Long time no see!","I know, right? It's been ages! You look great.","Lâu quá không gặp!","Đúng vậy! Lâu lắm rồi! Trông bạn tuyệt quá."],
+['small',"Crazy weather we're having, huh?","Tell me about it. Sunny one minute, pouring the next.","Thời tiết dạo này điên thật nhỉ?","Đúng thế. Vừa nắng xong đã mưa như trút."],
+['small',"Got any plans for the weekend?","Nothing big. I'll probably just chill and catch up on some sleep.","Cuối tuần có kế hoạch gì không?","Không có gì lớn. Chắc chỉ nghỉ ngơi và ngủ bù thôi."],
+['small',"How was your weekend?","Pretty good, actually. I went hiking with some friends. How was yours?","Cuối tuần của bạn thế nào?","Khá vui. Mình đi leo núi với mấy người bạn. Còn bạn?"],
+['small',"Have we met before? You look really familiar.","Hmm, maybe! Were you at Sarah's party last month?","Mình gặp nhau chưa nhỉ? Trông bạn quen quá.","Hừm, có thể! Tháng trước bạn có đến tiệc của Sarah không?"],
+['small',"So, what do you do?","I work in marketing for a tech company. What about you?","Vậy bạn làm nghề gì?","Mình làm marketing cho một công ty công nghệ. Còn bạn?"],
+['small',"Where are you from originally?","I'm from Vietnam, Hanoi to be exact. Have you ever been?","Quê gốc bạn ở đâu?","Mình đến từ Việt Nam, chính xác là Hà Nội. Bạn đến đó bao giờ chưa?"],
+['small',"I love your jacket! Where'd you get it?","Oh, thanks! I actually got it at a thrift store for like ten bucks.","Thích áo khoác của bạn ghê! Mua ở đâu vậy?","Ồ, cảm ơn! Thật ra mình mua ở tiệm đồ cũ, chắc tầm mười đô."],
+['small',"Did you catch the game last night?","No, I missed it! Don't tell me who won, I'm watching the replay tonight.","Tối qua bạn có xem trận đấu không?","Không, mình lỡ mất! Đừng nói ai thắng nhé, tối nay mình xem lại."],
+['small',"It's been a long week, huh?","Seriously. I'm so ready for the weekend.","Tuần này dài thật nhỉ?","Thật luôn. Mình mong cuối tuần lắm rồi."],
+['small',"How's the family?","Everyone's doing well, thanks for asking. The kids are growing up way too fast.","Gia đình bạn thế nào?","Mọi người đều khỏe, cảm ơn bạn đã hỏi. Bọn trẻ lớn nhanh quá."],
+['small',"What's new with you?","Same old, same old. Oh, I did start taking guitar lessons!","Có gì mới không?","Vẫn thế thôi. À, mình mới bắt đầu học guitar!"],
+['small',"I'm so sorry I'm late!","No worries at all, I just got here myself.","Xin lỗi mình đến muộn!","Không sao đâu, mình cũng vừa mới đến."],
+['small',"Nice to finally meet you in person!","Same here! It's funny, you're taller than I pictured.","Rất vui cuối cùng cũng gặp bạn ngoài đời!","Mình cũng vậy! Buồn cười ghê, bạn cao hơn mình tưởng."],
+['daily',"Do you mind if I sit here?","Not at all, go ahead.","Mình ngồi đây được không?","Không sao, cứ tự nhiên."],
+['daily',"Could you give me a hand with this?","Sure thing. Where do you want it?","Bạn giúp mình một tay được không?","Được chứ. Bạn muốn để nó ở đâu?"],
+['daily',"I think I'm coming down with something.","Oh no. You should take it easy today. Want me to grab you some medicine?","Hình như mình sắp ốm rồi.","Ôi không. Hôm nay bạn nên nghỉ ngơi đi. Có cần mình mua thuốc cho không?"],
+['daily',"Ugh, I overslept again.","Happens to the best of us. Maybe put your alarm across the room?","Trời, mình lại ngủ quên nữa rồi.","Ai cũng bị mà. Thử để đồng hồ báo thức ở đầu kia phòng xem?"],
+['daily',"Are you free tonight?","Yeah, I should be. What did you have in mind?","Tối nay bạn rảnh không?","Ừ, chắc là rảnh. Bạn định làm gì?"],
+['daily',"Wanna grab a bite later?","Sounds good! I'm thinking pizza. You in?","Lát đi ăn gì không?","Được đấy! Mình đang thèm pizza. Đi không?"],
+['daily',"Can you keep an eye on my bag for a sec?","Sure, no problem. Take your time.","Bạn trông giúp mình cái túi một chút được không?","Được, không sao. Cứ thong thả."],
+['daily',"I locked myself out of my apartment.","Oh no! Do you have a spare key somewhere, or should we call the landlord?","Mình bị khóa ngoài căn hộ rồi.","Ôi không! Bạn có chìa dự phòng ở đâu không, hay mình gọi chủ nhà?"],
+['daily',"My phone's about to die. Do you have a charger?","Yeah, I've got one in my bag. iPhone or Android?","Điện thoại mình sắp hết pin. Bạn có sạc không?","Có, mình có một cái trong túi. iPhone hay Android?"],
+['daily',"Thanks so much for your help!","Don't mention it. Happy to help anytime.","Cảm ơn bạn nhiều vì đã giúp!","Có gì đâu. Lúc nào cần cứ nói nhé."],
+['daily',"What time works for you?","Anytime after five works for me.","Mấy giờ thì tiện cho bạn?","Sau năm giờ lúc nào cũng được."],
+['daily',"Do you know a good place to get coffee around here?","Yeah, there's a great little café just around the corner. You can't miss it.","Quanh đây có chỗ nào uống cà phê ngon không?","Có, ngay góc đường có một quán nhỏ rất ngon. Dễ thấy lắm."],
+['daily',"Excuse me, is this seat taken?","No, it's all yours.","Xin lỗi, chỗ này có ai ngồi chưa?","Chưa, bạn ngồi đi."],
+['daily',"I can't believe it's already the end of the year!","I know! This year just flew by.","Không tin nổi đã cuối năm rồi!","Đúng thế! Năm nay trôi nhanh quá."],
+['daily',"Could you turn the music down a little?","Oh, sorry! Is that better?","Bạn vặn nhỏ nhạc một chút được không?","Ồ, xin lỗi! Vậy được chưa?"],
+['daily',"Do you have the time?","Yeah, it's a quarter past two.","Bạn có biết mấy giờ rồi không?","Có, hai giờ mười lăm."],
+['daily',"I'm thinking about getting a dog.","Oh, that's awesome! Just be ready for a lot of early morning walks.","Mình đang tính nuôi một con chó.","Ồ, tuyệt quá! Chuẩn bị tinh thần dắt nó đi dạo mỗi sáng sớm nhé."],
+['daily',"Sorry, I didn't catch your name.","No problem, it's Linh. L-I-N-H.","Xin lỗi, mình chưa nghe rõ tên bạn.","Không sao, mình tên Linh. L-I-N-H."],
+['daily',"Want me to give you a ride home?","That'd be great, if it's not out of your way.","Có muốn mình chở về nhà không?","Vậy thì tốt quá, nếu không bắt bạn đi vòng."],
+['work',"Do you have a minute?","Sure, what's up?","Bạn có rảnh một phút không?","Có, chuyện gì vậy?"],
+['work',"Can you send me that file when you get a chance?","Absolutely. I'll send it over right after this call.","Lúc nào rảnh gửi mình file đó nhé?","Được chứ. Xong cuộc gọi này mình gửi luôn."],
+['work',"How's the project coming along?","We're making good progress. We should be on track to wrap it up by Friday.","Dự án tiến triển thế nào rồi?","Tiến độ tốt. Chắc thứ Sáu là xong theo đúng kế hoạch."],
+['work',"Sorry, I'm swamped right now. Can we talk later?","Of course, no rush. Just ping me when you're free.","Xin lỗi, giờ mình ngập việc. Nói sau được không?","Tất nhiên, không vội. Rảnh thì nhắn mình nhé."],
+['work',"Could you take a look at this before I send it out?","Sure, give me ten minutes and I'll get back to you.","Bạn xem qua cái này giúp mình trước khi gửi được không?","Được, cho mình mười phút rồi mình phản hồi."],
+['work',"The client wants it by tomorrow morning.","That's tight, but doable. Let's split up the work and get started.","Khách hàng muốn có nó trước sáng mai.","Gấp đấy, nhưng làm được. Chia việc ra rồi bắt tay vào thôi."],
+['work',"Do you need any help with that?","Thanks, I think I've got it under control. I'll let you know if anything comes up.","Bạn có cần giúp gì không?","Cảm ơn, mình nghĩ mình xử lý được. Có gì mình báo nhé."],
+['work',"Welcome aboard! How's your first week going?","So far so good! Everyone's been really welcoming. Still learning the ropes, though.","Chào mừng bạn! Tuần đầu thế nào rồi?","Đến giờ vẫn ổn! Mọi người rất thân thiện. Nhưng mình vẫn đang làm quen công việc."],
+['work',"I'm going to be working from home tomorrow.","Got it. I'll reach you on Slack if anything comes up.","Mai mình làm việc ở nhà nhé.","Rõ rồi. Có gì mình nhắn bạn qua Slack."],
+['work',"Great job on the presentation today!","Thanks, I really appreciate that! I was so nervous.","Bài thuyết trình hôm nay tuyệt lắm!","Cảm ơn, mình rất vui khi nghe vậy! Mình đã run lắm."],
+['work',"I think there's a mistake in the report.","Oh, good catch! Let me fix that right away.","Hình như báo cáo có lỗi.","Ồ, bạn tinh ý thật! Để mình sửa ngay."],
+['work',"Can we push the deadline back a couple of days?","Let me check with the team, but I think we can make that work.","Mình lùi hạn chót vài ngày được không?","Để mình hỏi lại nhóm, nhưng chắc là được."],
+['work',"Who's in charge of this?","That would be Mike. I can loop him in if you'd like.","Ai phụ trách việc này?","Là Mike. Nếu bạn muốn mình sẽ thêm anh ấy vào."],
+['work',"I'm taking a few days off next week.","Nice, you deserve it! Anything I should cover while you're out?","Tuần sau mình nghỉ vài ngày.","Hay đấy, bạn xứng đáng mà! Có việc gì mình cần làm thay không?"],
+['work',"Let's touch base next week.","Sounds good. I'll send you a calendar invite.","Tuần sau mình trao đổi lại nhé.","Được. Mình sẽ gửi lời mời trên lịch."],
+['work',"Are you heading out?","Yeah, I'm calling it a day. See you tomorrow!","Bạn về à?","Ừ, hôm nay đến đây thôi. Mai gặp nhé!"],
+['work',"How do you like working here so far?","I really like it. The team's great and I'm learning a lot.","Bạn thấy làm việc ở đây thế nào?","Mình thích lắm. Nhóm rất tuyệt và mình học được nhiều."],
+['work',"I'm afraid I can't make it to the meeting.","No worries, I'll send you the notes afterwards.","E là mình không dự cuộc họp được.","Không sao, sau đó mình gửi biên bản cho bạn."],
+['work',"Can I pick your brain about something?","Of course! What's on your mind?","Mình hỏi ý kiến bạn chút được không?","Tất nhiên! Bạn đang nghĩ gì vậy?"],
+['work',"Just following up on my email from Monday.","Thanks for the nudge! Sorry, it slipped through the cracks. I'll get back to you today.","Mình hỏi lại về email hôm thứ Hai.","Cảm ơn đã nhắc! Xin lỗi, mình bị sót. Hôm nay mình sẽ trả lời."],
+['work',"Hi, may I speak to John, please?","Speaking. Who's calling?","Xin chào, cho tôi gặp John được không?","John đây. Ai đang gọi vậy?"],
+['work',"He's not at his desk right now. Can I take a message?","Yes, please. Could you ask him to call me back when he gets a chance?","Anh ấy không có ở bàn. Tôi nhắn lại giúp được không?","Vâng, nhờ bạn bảo anh ấy gọi lại cho tôi khi rảnh nhé."],
+['work',"What are you working on these days?","Mostly the new app launch. It's keeping me pretty busy.","Dạo này bạn làm việc gì?","Chủ yếu là ra mắt app mới. Khá bận rộn."],
+['meet',"Can everyone hear me okay?","Yep, loud and clear.","Mọi người nghe rõ không?","Có, rất rõ."],
+['meet',"Shall we get started?","Sounds good. Should we go over last week's action items first?","Mình bắt đầu nhé?","Được. Mình điểm lại các đầu việc tuần trước trước nhé?"],
+['meet',"Sorry, I think you're on mute.","Oops, sorry about that! Can you hear me now?","Xin lỗi, hình như bạn đang tắt mic.","Ui, xin lỗi! Giờ nghe được chưa?"],
+['meet',"Does anyone have any questions?","Just one. What's the timeline for the next phase?","Mọi người có câu hỏi gì không?","Có một câu. Tiến độ giai đoạn tiếp theo thế nào?"],
+['meet',"Could you elaborate on that a bit?","Sure. Basically, we need to cut costs without hurting quality.","Bạn nói rõ hơn một chút được không?","Được. Tóm lại là mình cần cắt giảm chi phí mà không ảnh hưởng chất lượng."],
+['meet',"I see your point, but I'm not sure I agree.","That's fair. What would you suggest instead?","Mình hiểu ý bạn, nhưng không chắc mình đồng ý.","Hợp lý. Vậy bạn đề xuất thế nào?"],
+['meet',"Let's take this offline.","Good idea. I'll set up a separate call with you later.","Chuyện này mình bàn riêng sau nhé.","Ý hay. Lát mình hẹn bạn một cuộc gọi riêng."],
+['meet',"We're running out of time.","Okay, let's wrap up and pick this up next time.","Mình sắp hết giờ rồi.","Được, mình chốt lại và lần sau bàn tiếp."],
+['meet',"Can you share your screen?","Sure, give me a sec. Can you see it now?","Bạn chia sẻ màn hình được không?","Được, chờ mình chút. Giờ thấy chưa?"],
+['meet',"Sorry to interrupt, but can I add something?","No, go ahead.","Xin lỗi ngắt lời, mình bổ sung một chút được không?","Không sao, bạn cứ nói."],
+['meet',"So what's the next step?","I'll draft a proposal and share it with everyone by Thursday.","Vậy bước tiếp theo là gì?","Mình sẽ soạn đề xuất và gửi mọi người trước thứ Năm."],
+['meet',"Could you say that again? You cut out for a second.","Sure. I said we should launch the beta in March.","Bạn nói lại được không? Tiếng bị mất một chút.","Được. Mình nói là nên ra bản beta vào tháng Ba."],
+['meet',"Let's circle back to that later.","Sure, I'll make a note of it.","Chuyện đó mình quay lại sau nhé.","Được, mình ghi chú lại."],
+['meet',"Thanks, everyone. That's all for today.","Thanks! Have a great rest of your day.","Cảm ơn mọi người. Hôm nay đến đây thôi.","Cảm ơn! Chúc mọi người buổi chiều vui vẻ."],
+['meet',"Are we all on the same page?","Yeah, I think we're good. Let's go with plan B.","Mọi người đã thống nhất chưa?","Rồi, mình nghĩ ổn. Mình theo phương án B nhé."],
+['travel',"Where are you headed?","I'm going to Tokyo for a conference. How about you?","Bạn đi đâu vậy?","Mình đi Tokyo dự hội nghị. Còn bạn?"],
+['travel',"Is this your first time here?","Yeah, it is! Any recommendations on what I should see?","Đây là lần đầu bạn đến à?","Đúng rồi! Bạn có gợi ý chỗ nào nên đi không?"],
+['travel',"Could you tell me how to get to the train station?","Sure. Go straight for two blocks and turn left. It's right there.","Bạn chỉ mình đường đến ga tàu được không?","Được. Đi thẳng hai dãy nhà rồi rẽ trái. Nó ở ngay đó."],
+['travel',"Window or aisle?","Window, please. I like looking outside.","Ghế cạnh cửa sổ hay lối đi?","Cửa sổ ạ. Mình thích ngắm bên ngoài."],
+['travel',"Can I see your passport, please?","Sure, here you go.","Cho tôi xem hộ chiếu được không?","Vâng, đây ạ."],
+['travel',"Do you have a reservation?","Yes, it's under Nguyen. Two nights.","Anh/chị có đặt phòng trước không?","Có, tên Nguyen. Hai đêm."],
+['travel',"How long are you staying?","Just a week. I'm here on vacation.","Anh/chị ở lại bao lâu?","Chỉ một tuần. Tôi đi du lịch."],
+['travel',"Is breakfast included?","Yes, it's served from six-thirty to ten in the lobby restaurant.","Có bao gồm bữa sáng không?","Có, phục vụ từ sáu rưỡi đến mười giờ ở nhà hàng tầng sảnh."],
+['travel',"Excuse me, could you take a picture of us?","Sure! Okay, everyone squeeze in. Say cheese!","Xin lỗi, bạn chụp giúp chúng tôi một tấm được không?","Được chứ! Mọi người đứng sát vào nào. Cười lên!"],
+['travel',"My flight got delayed.","Ugh, that's the worst. How long do you have to wait?","Chuyến bay của mình bị hoãn.","Trời, tệ thật. Bạn phải chờ bao lâu?"],
+['travel',"Are we there yet?","Almost! About ten more minutes.","Đến nơi chưa?","Sắp rồi! Khoảng mười phút nữa."],
+['travel',"Is it within walking distance?","Yeah, it's about a ten-minute walk from here.","Có đi bộ được không?","Được, đi bộ khoảng mười phút từ đây."],
+['food',"Are you ready to order?","Could we have a few more minutes, please?","Anh/chị gọi món chưa ạ?","Cho chúng tôi thêm vài phút nhé?"],
+['food',"How would you like your steak?","Medium rare, please.","Anh/chị muốn bít tết chín thế nào?","Tái vừa nhé."],
+['food',"Can I get you anything to drink?","Just water for now, thanks.","Anh/chị uống gì không ạ?","Tạm thời cho nước lọc thôi, cảm ơn."],
+['food',"How is everything?","Everything's delicious, thank you!","Mọi thứ ổn chứ ạ?","Mọi thứ rất ngon, cảm ơn!"],
+['food',"Could we get the check, please?","Of course. Will that be together or separate?","Cho chúng tôi thanh toán nhé?","Vâng. Anh chị trả chung hay riêng ạ?"],
+['food',"For here or to go?","To go, please.","Dùng ở đây hay mang đi?","Mang đi nhé."],
+['food',"Can I help you find anything?","I'm just browsing, thanks.","Tôi giúp gì được cho bạn không?","Tôi chỉ xem thôi, cảm ơn."],
+['food',"Do you have this in a medium?","Let me check in the back for you.","Cái này có size M không?","Để tôi vào kho kiểm tra cho bạn."],
+['food',"Would you like a bag?","No thanks, I've got one.","Bạn có cần túi không?","Không cần đâu, cảm ơn, tôi có rồi."],
+['food',"Cash or card?","Card, please. Can I just tap?","Tiền mặt hay thẻ?","Thẻ nhé. Tôi quẹt chạm được không?"],
+['food',"Dinner's on me tonight.","Oh, you don't have to do that! Okay, but the next one's on me.","Tối nay mình bao.","Ồ, không cần đâu! Thôi được, nhưng lần sau mình bao nhé."],
+['food',"Anything else I can get for you?","No, that's it. Thanks!","Còn cần gì nữa không ạ?","Không, vậy thôi. Cảm ơn!"],
+['food',"Any recommendations? It's my first time here.","Oh, you have to try the pho. It's our most popular dish.","Có món gì gợi ý không? Đây là lần đầu tôi đến.","Ồ, bạn phải thử phở. Đó là món được gọi nhiều nhất."],
+['feel',"Guess what? I got the job!","No way! That's amazing, congrats! We have to celebrate.","Đoán xem? Mình được nhận việc rồi!","Không thể nào! Tuyệt quá, chúc mừng nhé! Phải ăn mừng thôi."],
+['feel',"I'm so stressed out about this exam.","You've got this. You've studied so hard. Just get a good night's sleep.","Mình căng thẳng vì kỳ thi này quá.","Bạn làm được mà. Bạn học chăm thế cơ mà. Tối nay ngủ một giấc thật ngon đi."],
+['feel',"I'm really sorry, that was my fault.","Hey, don't worry about it. It happens.","Mình thật sự xin lỗi, lỗi của mình.","Này, đừng lo. Chuyện thường mà."],
+['feel',"You won't believe what happened today.","Uh-oh. What happened?","Bạn sẽ không tin nổi chuyện hôm nay đâu.","Ối. Có chuyện gì vậy?"],
+['feel',"I'm exhausted.","You should call it an early night. You've been running around all day.","Mình kiệt sức rồi.","Tối nay bạn nên đi ngủ sớm. Cả ngày chạy ngược chạy xuôi rồi."],
+['feel',"I didn't get the promotion.","Oh, I'm sorry to hear that. Honestly, it's their loss. Want to grab a drink and talk?","Mình không được thăng chức.","Ồ, tiếc thật. Nói thật, họ mới là người thiệt. Đi uống gì rồi nói chuyện không?"],
+['feel',"I'm so bored.","Wanna go for a walk or something?","Chán quá đi.","Đi dạo hay làm gì đó không?"],
+['feel',"That's hilarious!","Right? I couldn't stop laughing.","Buồn cười thật!","Đúng không? Mình cười mãi không dừng được."],
+['feel',"I'm just not feeling it today.","Totally get it. It's okay to have off days.","Hôm nay mình chẳng có hứng gì cả.","Hiểu mà. Có những ngày như vậy cũng bình thường."],
+['feel',"Happy birthday! Any big plans?","Thank you! Just a quiet dinner with family tonight.","Chúc mừng sinh nhật! Có kế hoạch gì lớn không?","Cảm ơn! Chỉ ăn tối nhẹ nhàng với gia đình thôi."],
+['feel',"I'm moving to a new city next month.","Wow, big change! Are you more excited or nervous?","Tháng sau mình chuyển đến thành phố mới.","Wow, thay đổi lớn đấy! Bạn thấy háo hức hay lo nhiều hơn?"],
+['feel',"I can't believe I said that in front of everyone.","Honestly, nobody even noticed. You're overthinking it.","Không tin nổi mình đã nói thế trước mặt mọi người.","Nói thật, chẳng ai để ý đâu. Bạn nghĩ nhiều quá rồi."],
+['feel',"I finally finished the marathon!","That's incredible! You must be so proud of yourself.","Cuối cùng mình đã chạy xong marathon!","Đỉnh thật! Chắc bạn tự hào lắm."]
+];
+const BASE=RAW.map((r,k)=>({id:'b'+k,c:r[0],q:r[1],a:r[2],qv:r[3],av:r[4]}));
+
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+const S=Object.assign({engine:'auto',cvoice:'',voice:'',rate:1,auto:true,autoA:false,showVi:true,hideKnown:false,prov:'',key:'',model:''},load('fc.set',{}));
+let custom=load('fc.custom',[]);
+let known=new Set(load('fc.known',[]));
+let cat='all',list=[],i=0,flipped=false,started=false,shuffled=false;
+let tts=null,sample=null,voices=[],tok=0;
+
+const deck=()=>BASE.concat(custom);
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+
+function rebuild(keepId){
+  list=deck().filter(c=>(cat==='all'||c.c===cat)&&!(S.hideKnown&&known.has(c.id)));
+  if(shuffled)shuffle(list);
+  const k=keepId?list.findIndex(c=>c.id===keepId):-1;
+  i=k>=0?k:0;
+}
+
+function chips(){
+  const counts={};deck().forEach(c=>counts[c.c]=(counts[c.c]||0)+1);
+  $('chips').innerHTML=CATS.filter(([k])=>k==='all'||counts[k]).map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k===cat}">${n}</button>`).join('');
+}
+
+function setFlip(v,instant){
+  const inner=document.querySelector('.inner');
+  if(instant){inner.style.transition='none'}
+  flipped=v;$('card').classList.toggle('flipped',v);
+  if(instant){void inner.offsetWidth;inner.style.transition=''}
+}
+
+function render(speakIt){
+  const c=list[i];
+  const card=$('card');
+  if(!c){
+    $('fTxt').textContent=S.hideKnown?'Bạn đã thuộc hết thẻ trong mục này!':'Chưa có thẻ nào.';
+    $('fVi').textContent=S.hideKnown?'Tắt "Ẩn thẻ đã thuộc" trong Cài đặt để ôn lại.':'';
+    $('fCat').textContent='';$('bTxt').textContent='';$('bVi').textContent='';
+    $('count').textContent='0 / 0';setFlip(false,true);updKnown();return;
+  }
+  setFlip(false,true);
+  $('fCat').textContent=CN[c.c]||c.c;
+  $('fTxt').textContent=c.q;$('bTxt').textContent=c.a;
+  $('fVi').textContent=c.qv||'';$('bVi').textContent=c.av||'';
+  $('fVi').hidden=$('bVi').hidden=!S.showVi;
+  $('count').textContent=`Thẻ ${i+1} / ${list.length}`;
+  card.setAttribute('aria-label','Thẻ: '+c.q+'. Nhấn để lật');
+  updKnown();
+  if(speakIt&&started&&S.auto)speak(c.q,'f');
+}
+function updKnown(){
+  const c=list[i];const on=!!c&&known.has(c.id);
+  $('knowBtn').classList.toggle('known',on);
+  $('knowBtn').setAttribute('aria-pressed',on);
+  $('knownCt').textContent=`Đã thuộc: ${deck().filter(c=>known.has(c.id)).length}`;
+}
+
+function go(d){if(!list.length)return;i=(i+d+list.length)%list.length;render(true)}
+function flip(){
+  if(!list[i])return;
+  setFlip(!flipped);
+  if(flipped&&started&&S.autoA)speak(list[i].a,'b');
+  else if(!flipped)stopAll();
+}
+
+/* ---------- audio ---------- */
+const NOVEL=/albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|zarvox|trinoids|whisper|jester|organ|superstar|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley|junior|ralph|fred|kathy|deranged|hysterical|good news|pipe/i;
+function score(v){
+  const n=v.name;let s=0;
+  if(/natural|neural/i.test(n))s+=60;
+  if(/premium/i.test(n))s+=55;
+  if(/enhanced/i.test(n))s+=40;
+  if(/google/i.test(n))s+=35;
+  if(/online/i.test(n))s+=8;
+  if(/\b(ava|zoe|evan|nathan|allison|samantha|aria|jenny|guy|emma|brian|andrew|michelle|christopher|libby|sonia|ryan)\b/i.test(n))s+=15;
+  if(/en[-_]US/i.test(v.lang))s+=10;else if(/en[-_]GB/i.test(v.lang))s+=6;
+  return s;
+}
+function loadVoices(){
+  if(!('speechSynthesis' in window))return;
+  voices=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)&&!NOVEL.test(v.name)).sort((a,b)=>score(b)-score(a));
+  const sel=$('voice');
+  sel.innerHTML=voices.length?voices.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}">${v.name.replace(/</g,'&lt;')} (${v.lang})</option>`).join(''):'<option value="">Không tìm thấy giọng tiếng Anh</option>';
+  if(S.voice&&voices.some(v=>v.name===S.voice))sel.value=S.voice;
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+
+function browserSpeak(text){
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window))return res();
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const v=voices.find(v=>v.name===S.voice)||voices[0];
+    if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+    u.rate=S.rate;u.pitch=1;
+    u.onend=u.onerror=()=>res();
+    speechSynthesis.speak(u);
+  });
+}
+const audio=new Audio();const oaiCache=new Map();
+async function openaiSpeak(text){
+  let url=oaiCache.get(text);
+  if(!url){
+    const r=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+      body:JSON.stringify({model:'gpt-4o-mini-tts',voice:'coral',input:text,instructions:'Speak like a friendly native American English speaker in a relaxed, everyday conversation. Natural intonation, clear, not too fast.'})});
+    if(!r.ok)throw new Error('OpenAI TTS '+r.status);
+    url=URL.createObjectURL(await r.blob());oaiCache.set(text,url);
+  }
+  audio.src=url;audio.playbackRate=S.rate;
+  await audio.play();
+  await new Promise(r=>{audio.onended=audio.onerror=audio.onpause=r});
+}
+function stopAll(){
+  tok++;
+  try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
+  try{audio.pause()}catch(e){}
+  try{tts&&tts.stop()}catch(e){}
+  marks();
+}
+function marks(which){$('fSpk').classList.toggle('on',which==='f');$('bSpk').classList.toggle('on',which==='b')}
+function pickEngine(){
+  let e=S.engine;
+  if(e==='claude'&&!tts)e='browser';
+  if(e==='openai'&&!(S.prov==='openai'&&S.key))e='browser';
+  if(e==='auto')e=tts?'claude':'browser';
+  return e;
+}
+async function speak(text,which){
+  stopAll();const my=++tok;marks(which);
+  const e=pickEngine();
+  try{
+    if(e==='claude')await tts.speak(text,Object.assign({language:'en',rate:S.rate},S.cvoice?{voice:S.cvoice}:{}));
+    else if(e==='openai')await openaiSpeak(text);
+    else await browserSpeak(text);
+  }catch(err){
+    if(my===tok&&!(err&&/stopped|busy/.test(err.code||'')))await browserSpeak(text);
+  }
+  if(my===tok)marks();
+}
+
+/* ---------- AI generation ---------- */
+function prompt(topic,n,lvl){
+  const avoid=shuffle(deck().map(c=>c.q)).slice(0,40).join(' | ');
+  return `You write flashcards for a Vietnamese learner practising everyday spoken English (daily life and the workplace).
+Topic or situation: ${topic||'a varied mix of daily life, small talk and work situations'}.
+Level: ${lvl}.
+Make exactly ${n} cards. For each card:
+- "q": one thing a native English speaker would naturally say in that situation: a question or a casual remark/statement. Real spoken English: contractions, everyday phrasing, the way people actually talk, not textbook English.
+- "a": a natural reply a native speaker would typically give, 1-2 short sentences, friendly and idiomatic, matching the tone of "q".
+- "qv": natural Vietnamese translation of q.
+- "av": natural Vietnamese translation of a.
+Keep each "q" under 15 words and each "a" under 25 words. Vary the situations and sentence types. Do not repeat these existing lines: ${avoid}
+Return ONLY a JSON array of objects with keys q, a, qv, av. No other text.`;
+}
+async function callApi(p){
+  const m=S.model.trim();let r,j;
+  if(S.prov==='anthropic'){
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:m||'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content:p}]})});
+    j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+    return j.content.map(b=>b.text||'').join('');
+  }
+  if(S.prov==='openai'){
+    r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+      body:JSON.stringify({model:m||'gpt-4o-mini',messages:[{role:'user',content:p}]})});
+    j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+    return j.choices[0].message.content;
+  }
+  if(S.prov==='gemini'){
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m||'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:p}]}]})});
+    j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+    return j.candidates[0].content.parts.map(x=>x.text||'').join('');
+  }
+  throw new Error('no-provider');
+}
+function parseCards(v){
+  if(typeof v==='string'){const m=v.match(/\[[\s\S]*\]/);v=m?JSON.parse(m[0]):[]}
+  if(v&&!Array.isArray(v))v=v.cards||[];
+  return (v||[]).filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>({q:x.q.trim(),a:x.a.trim(),qv:String(x.qv||'').trim(),av:String(x.av||'').trim()}));
+}
+async function generate(){
+  const st=$('genSt'),btn=$('genBtn');
+  const topic=$('topic').value.trim(),n=+$('num').value,lvl=$('lvl').value;
+  st.className='status';
+  if(!sample&&!(S.prov&&S.key)){
+    st.className='status err';st.textContent='Cần kết nối AI: mở Cài đặt › Kết nối AI, chọn nhà cung cấp và dán API key.';return;
+  }
+  btn.disabled=true;st.textContent='Đang tạo thẻ, chờ khoảng 10–30 giây...';
+  try{
+    const p=prompt(topic,n,lvl);
+    const raw=sample?await sample.json(p,{modelTier:'default'}):await callApi(p);
+    const got=parseCards(raw);
+    if(!got.length)throw new Error('AI không trả về thẻ hợp lệ');
+    const t=Date.now();
+    const cards=got.map((x,k)=>Object.assign({id:'c'+t+'_'+k,c:'ai',t:topic},x));
+    custom=custom.concat(cards);save('fc.custom',custom);
+    cat='ai';shuffled=false;rebuild(cards[0].id);chips();render(true);
+    st.textContent=`Đã thêm ${cards.length} thẻ vào mục "Thẻ AI tạo".`;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    st.className='status err';
+    st.textContent=e&&e.code==='not_granted'?'Bạn chưa cho phép trang hỏi Claude.':e&&e.code==='rate_limited'?'Đang bị giới hạn lượt, thử lại sau ít phút.':'Không tạo được thẻ: '+(e&&e.message||e);
+  }finally{btn.disabled=false}
+}
+
+/* ---------- settings ---------- */
+function fillSettings(){
+  $('engine').value=S.engine;$('cvoice').value=S.cvoice;$('rate').value=S.rate;$('rateV').textContent=(+S.rate).toFixed(2)+'×';
+  $('auto').checked=S.auto;$('autoA').checked=S.autoA;$('showVi').checked=S.showVi;$('hideKnown').checked=S.hideKnown;
+  $('prov').value=S.prov;$('apikey').value=S.key;$('model').value=S.model;
+  $('model').placeholder={anthropic:'claude-sonnet-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'}[S.prov]||'';
+  if(voices.length&&S.voice)$('voice').value=S.voice;
+  capsUI();
+}
+function capsUI(){
+  $('optClaude').disabled=!tts;
+  $('optClaude').textContent=tts?'Giọng AI của Claude':'Giọng AI của Claude (chỉ khi mở trong Claude)';
+  const e=pickEngine();
+  $('cvWrap').hidden=e!=='claude';$('bvWrap').hidden=e!=='browser';
+  $('genNote').textContent=sample?'Claude sẽ viết thêm thẻ theo tình huống bạn gõ, ví dụ: phỏng vấn xin việc, đi khám bệnh, nói chuyện với hàng xóm.':'Gõ một tình huống, ví dụ: phỏng vấn xin việc, đi khám bệnh. Cần nhập API key trong Cài đặt.';
+  $('apiNote').textContent=sample?'Trang đang mở trong Claude nên đã dùng sẵn Claude để tạo thẻ; phần này chỉ cần khi bạn mở file ở nơi khác.':'Khóa API chỉ lưu trong trình duyệt của bạn và được gửi thẳng tới nhà cung cấp bạn chọn.';
+}
+function saveSet(){save('fc.set',S)}
+const bind=(id,key,fn)=>$(id).addEventListener('change',e=>{const el=e.target;S[key]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;saveSet();fn&&fn()});
+bind('engine','engine',capsUI);bind('cvoice','cvoice');bind('voice','voice');
+bind('auto','auto');bind('autoA','autoA');
+bind('showVi','showVi',()=>render(false));
+bind('hideKnown','hideKnown',()=>{rebuild(list[i]&&list[i].id);render(false)});
+bind('prov','prov',fillSettings);bind('apikey','key');bind('model','model');
+$('rate').addEventListener('input',e=>{S.rate=+e.target.value;$('rateV').textContent=S.rate.toFixed(2)+'×';saveSet()});
+$('voice').addEventListener('change',()=>{if(list[i])speak(list[i].q,'f')});
+$('setBtn').onclick=()=>{fillSettings();$('ov').hidden=false;$('close').focus()};
+$('close').onclick=()=>{$('ov').hidden=true};
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')$('ov').hidden=true});
+$('clrKnown').onclick=()=>{known.clear();save('fc.known',[]);rebuild(list[i]&&list[i].id);render(false);$('dataMsg').textContent='Đã bỏ hết đánh dấu.'};
+$('clrAi').onclick=()=>{
+  if($('clrAi').dataset.sure!=='1'){$('clrAi').dataset.sure='1';$('clrAi').textContent='Nhấn lần nữa để xóa';return}
+  $('clrAi').dataset.sure='';$('clrAi').textContent='Xóa thẻ AI đã tạo';
+  custom=[];save('fc.custom',[]);if(cat==='ai')cat='all';rebuild();chips();render(false);$('dataMsg').textContent='Đã xóa thẻ AI.';
+};
+
+/* ---------- controls ---------- */
+$('go').onclick=()=>{
+  started=true;$('start').hidden=true;
+  try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  if(list[i])speak(list[i].q,'f');
+};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.k;rebuild();chips();render(true);b.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('flip').onclick=flip;
+$('rep').onclick=()=>{const c=list[i];if(c)flipped?speak(c.a,'b'):speak(c.q,'f')};
+$('fSpk').onclick=e=>{e.stopPropagation();list[i]&&speak(list[i].q,'f')};
+$('bSpk').onclick=e=>{e.stopPropagation();list[i]&&speak(list[i].a,'b')};
+$('knowBtn').onclick=()=>{
+  const c=list[i];if(!c)return;
+  if(known.has(c.id))known.delete(c.id);else known.add(c.id);
+  save('fc.known',[...known]);
+  if(S.hideKnown&&known.has(c.id)){list.splice(i,1);if(i>=list.length)i=0;render(true)}else updKnown();
+};
+$('shuf').onclick=()=>{shuffled=true;rebuild();render(true)};
+$('genBtn').onclick=generate;
+$('topic').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();generate()}});
+
+// tap to flip, swipe to change
+let sx=0,sy=0,moved=false;
+const card=$('card');
+card.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});
+card.addEventListener('pointerup',e=>{
+  if(e.target.closest('.spk'))return;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){go(dx<0?1:-1);return}
+  if(Math.abs(dx)<10&&Math.abs(dy)<10)flip();
+});
+card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||!$('ov').hidden)return;
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key===' '&&document.activeElement===document.body){e.preventDefault();flip()}
+  else if(e.key==='Escape')$('ov').hidden=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').hidden=true});
+
+/* ---------- boot ---------- */
+function start(d){
+  if(d&&d.cat&&CN[d.cat])cat=d.cat;
+  rebuild(d&&d.id);chips();render(false);
+  if(d&&d.started){started=true;$('start').hidden=true}
+  window.claude?.hot?.snapshot?.(()=>({cat,id:list[i]&&list[i].id,started}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+
+const use=window.claude&&window.claude.use;
+if(use){
+  use('tts').then(t=>{tts=t;capsUI()}).catch(()=>{});
+  use('sample').then(s=>{sample=s;capsUI()}).catch(()=>{});
+}
+capsUI();
+}
+</script>
+</body>
+</html>
