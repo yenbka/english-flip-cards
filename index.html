@@ -453,6 +453,7 @@ function prefetch(){
   if(n&&n!==c)oaiUrl(n.q).catch(()=>{});
 }
 async function openaiSpeak(text,my){
+  if(S.prov!=='openai'||!S.key)throw new Error('nokey');
   const url=await oaiUrl(text);
   if(my!==tok)return;
   audio.muted=false;audio.src=url;audio.playbackRate=S.rate;
@@ -472,7 +473,6 @@ function marks(which){$('fSpk').classList.toggle('on',which==='f');$('bSpk').cla
 function pickEngine(){
   let e=S.engine;
   if(e==='claude'&&!tts)e='browser';
-  if(e==='openai'&&!(S.prov==='openai'&&S.key))e='browser';
   if(e==='auto')e=tts?'claude':(S.prov==='openai'&&S.key?'openai':'browser');
   return e;
 }
@@ -487,12 +487,12 @@ async function speak(text,which){
     if(my===tok&&!(err&&/stopped|busy/.test(err.code||''))){
       if(e==='openai'){
         const m=String(err&&err.message||err);
-        audioMsg(/NotAllowed/i.test(err&&err.name||m)?'Trình duyệt chặn phát giọng OpenAI. Bấm nút loa hoặc nút nghe lại một lần nữa.':
+        audioMsg(m==='nokey'?'Chưa có API key OpenAI: vào Cài đặt › Kết nối AI, chọn OpenAI và dán key.':
+          /NotAllowed/i.test(err&&err.name||m)?'Trình duyệt chặn phát âm thanh. Bấm nút loa trên thẻ hoặc nút nghe lại.':
           /401/.test(m)?'API key OpenAI không đúng. Kiểm tra lại trong Cài đặt.':
           /429|quota/i.test(m)?'Tài khoản OpenAI hết tiền hoặc vượt giới hạn (cần nạp tiền ở mục Billing).':
-          'Không phát được giọng OpenAI ('+m+'). Đang dùng giọng máy.');
-      }
-      await browserSpeak(text);
+          'Không phát được giọng OpenAI ('+m+').');
+      }else await browserSpeak(text);
     }
   }
   if(my===tok)marks();
